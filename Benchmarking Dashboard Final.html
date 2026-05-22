@@ -1,10 +1,769 @@
-<html>
+<!DOCTYPE html>
+<html lang="en">
 <head>
-<title>Industry Benchmarking Dashboard</title>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Doctoral Program Benchmarking Dashboard – Northeastern University</title>
+  <style>
+    :root {
+      --nu-red: #c8102e;
+      --nu-black: #000000;
+      --nu-gray: #4a4a4a;
+      --nu-light: #f5f5f5;
+      --accent: #0057a8;
+      --green: #2e7d32;
+      --amber: #f57c00;
+      --border: #ddd;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      background: var(--nu-light);
+      color: #333;
+    }
+
+    header {
+      background: var(--nu-red);
+      color: white;
+      padding: 18px 32px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    header .logo {
+      font-size: 1.6rem;
+      font-weight: 800;
+      letter-spacing: 2px;
+    }
+    header h1 {
+      font-size: 1.2rem;
+      font-weight: 400;
+      border-left: 2px solid rgba(255,255,255,0.5);
+      padding-left: 16px;
+    }
+
+    .nav-bar {
+      background: var(--nu-black);
+      display: flex;
+      gap: 0;
+      overflow-x: auto;
+    }
+    .nav-bar button {
+      background: none;
+      border: none;
+      color: #ccc;
+      padding: 12px 22px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      white-space: nowrap;
+      border-bottom: 3px solid transparent;
+      transition: color 0.2s, border-color 0.2s;
+    }
+    .nav-bar button:hover { color: white; }
+    .nav-bar button.active {
+      color: white;
+      border-bottom-color: var(--nu-red);
+    }
+
+    main {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 28px 24px;
+    }
+
+    .section { display: none; }
+    .section.active { display: block; }
+
+    /* ── KPI Strip ── */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 28px;
+    }
+    .kpi-card {
+      background: white;
+      border-radius: 8px;
+      padding: 20px 16px;
+      text-align: center;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      border-top: 4px solid var(--nu-red);
+    }
+    .kpi-card .value {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--nu-red);
+    }
+    .kpi-card .label {
+      font-size: 0.8rem;
+      color: var(--nu-gray);
+      margin-top: 4px;
+    }
+    .kpi-card .delta {
+      font-size: 0.78rem;
+      margin-top: 6px;
+    }
+    .delta.up   { color: var(--green); }
+    .delta.down { color: #c62828; }
+    .delta.flat { color: var(--nu-gray); }
+
+    /* ── Tables ── */
+    .card {
+      background: white;
+      border-radius: 8px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+      margin-bottom: 24px;
+      overflow: hidden;
+    }
+    .card-header {
+      background: var(--nu-black);
+      color: white;
+      padding: 12px 20px;
+      font-weight: 600;
+      font-size: 0.95rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .card-header span.subtitle {
+      font-weight: 400;
+      font-size: 0.8rem;
+      color: #aaa;
+    }
+    .card-body { padding: 20px; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.88rem;
+    }
+    thead tr { background: var(--nu-light); }
+    th {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 2px solid var(--border);
+      color: var(--nu-gray);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    tbody tr:hover { background: #fafafa; }
+    tbody tr:last-child td { border-bottom: none; }
+
+    .tag {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+    .tag-green  { background: #e8f5e9; color: var(--green); }
+    .tag-red    { background: #ffebee; color: #c62828; }
+    .tag-amber  { background: #fff3e0; color: var(--amber); }
+    .tag-blue   { background: #e3f2fd; color: var(--accent); }
+    .tag-gray   { background: #f5f5f5; color: var(--nu-gray); }
+
+    .nu-highlight { font-weight: 700; color: var(--nu-red); }
+
+    /* ── Bar charts (CSS only) ── */
+    .bar-wrap { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .bar-label { width: 180px; font-size: 0.82rem; text-align: right; color: var(--nu-gray); flex-shrink: 0; }
+    .bar-track { flex: 1; background: #eee; border-radius: 4px; height: 20px; overflow: hidden; }
+    .bar-fill  { height: 100%; border-radius: 4px; background: var(--nu-red); transition: width 0.4s; }
+    .bar-fill.peer  { background: #90a4ae; }
+    .bar-fill.top   { background: var(--accent); }
+    .bar-val   { width: 48px; font-size: 0.82rem; font-weight: 600; color: #333; }
+
+    /* ── Grid 2-col ── */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+    @media (max-width: 700px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    /* ── Legend ── */
+    .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 0.8rem; padding: 8px 0 0; }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .legend-dot { width: 12px; height: 12px; border-radius: 50%; }
+
+    /* ── Progress ring (SVG) ── */
+    .ring-wrap { display: flex; align-items: center; gap: 20px; }
+    .ring-info h3 { font-size: 1.6rem; font-weight: 700; color: var(--nu-red); }
+    .ring-info p  { font-size: 0.82rem; color: var(--nu-gray); margin-top: 2px; }
+
+    /* ── Timeline ── */
+    .timeline { list-style: none; position: relative; padding-left: 24px; }
+    .timeline::before {
+      content: '';
+      position: absolute;
+      left: 7px; top: 0; bottom: 0;
+      width: 2px; background: var(--border);
+    }
+    .timeline li { position: relative; padding: 0 0 18px 20px; }
+    .timeline li::before {
+      content: '';
+      position: absolute;
+      left: -1px; top: 4px;
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      background: var(--nu-red);
+      border: 2px solid white;
+      box-shadow: 0 0 0 2px var(--nu-red);
+    }
+    .timeline .tl-year  { font-size: 0.75rem; color: var(--nu-gray); }
+    .timeline .tl-title { font-weight: 600; font-size: 0.88rem; }
+    .timeline .tl-text  { font-size: 0.82rem; color: var(--nu-gray); margin-top: 2px; }
+
+    /* ── Footnote ── */
+    footer {
+      text-align: center;
+      font-size: 0.75rem;
+      color: #999;
+      padding: 24px;
+      border-top: 1px solid var(--border);
+      margin-top: 8px;
+    }
+  </style>
 </head>
 <body>
-<h1>Welcome to the Industry Benchmarking Dashboard</h1>
-<p>This dashboard provides insights and analytics on industry performance.</p>
-<!-- Additional dashboard content goes here -->
+
+<header>
+  <div class="logo">NU</div>
+  <h1>Doctoral Program Benchmarking Dashboard</h1>
+</header>
+
+<nav class="nav-bar">
+  <button class="active" onclick="showSection('overview',this)">Overview</button>
+  <button onclick="showSection('completion',this)">Completion &amp; Time-to-Degree</button>
+  <button onclick="showSection('funding',this)">Funding &amp; Support</button>
+  <button onclick="showSection('outcomes',this)">Career Outcomes</button>
+  <button onclick="showSection('research',this)">Research Output</button>
+  <button onclick="showSection('diversity',this)">Diversity &amp; Inclusion</button>
+  <button onclick="showSection('peers',this)">Peer Institutions</button>
+</nav>
+
+<main>
+
+  <!-- ════════════════════════════════ OVERVIEW ════════════════════════════════ -->
+  <section id="overview" class="section active">
+
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="value">1,842</div>
+        <div class="label">Active Doctoral Students</div>
+        <div class="delta up">▲ 4.2% vs prior year</div>
+      </div>
+      <div class="kpi-card">
+        <div class="value">68%</div>
+        <div class="label">6-Year Completion Rate</div>
+        <div class="delta up">▲ 2 pts vs prior year</div>
+      </div>
+      <div class="kpi-card">
+        <div class="value">5.4 yrs</div>
+        <div class="label">Median Time to Degree</div>
+        <div class="delta flat">— unchanged</div>
+      </div>
+      <div class="kpi-card">
+        <div class="value">91%</div>
+        <div class="label">Full Funding Rate</div>
+        <div class="delta up">▲ 1 pt vs prior year</div>
+      </div>
+      <div class="kpi-card">
+        <div class="value">87%</div>
+        <div class="label">Placement Rate (within 6 mo)</div>
+        <div class="delta up">▲ 3 pts vs prior year</div>
+      </div>
+      <div class="kpi-card">
+        <div class="value">312</div>
+        <div class="label">Degrees Conferred (AY 2024–25)</div>
+        <div class="delta up">▲ 8 vs prior year</div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">Enrollment by College</div>
+        <div class="card-body">
+          <div class="bar-wrap"><div class="bar-label">Khoury (CS)</div><div class="bar-track"><div class="bar-fill" style="width:78%"></div></div><div class="bar-val">404</div></div>
+          <div class="bar-wrap"><div class="bar-label">Engineering</div><div class="bar-track"><div class="bar-fill" style="width:72%"></div></div><div class="bar-val">373</div></div>
+          <div class="bar-wrap"><div class="bar-label">CSSH</div><div class="bar-track"><div class="bar-fill" style="width:60%"></div></div><div class="bar-val">311</div></div>
+          <div class="bar-wrap"><div class="bar-label">Science</div><div class="bar-track"><div class="bar-fill" style="width:52%"></div></div><div class="bar-val">270</div></div>
+          <div class="bar-wrap"><div class="bar-label">Bouvé (Health Sci)</div><div class="bar-track"><div class="bar-fill" style="width:44%"></div></div><div class="bar-val">228</div></div>
+          <div class="bar-wrap"><div class="bar-label">D'Amore-McKim</div><div class="bar-track"><div class="bar-fill" style="width:28%"></div></div><div class="bar-val">145</div></div>
+          <div class="bar-wrap"><div class="bar-label">Law</div><div class="bar-track"><div class="bar-fill" style="width:21%"></div></div><div class="bar-val">111</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">NU vs. Peer Institutions <span class="subtitle">Selected KPIs</span></div>
+        <div class="card-body">
+          <table>
+            <thead><tr><th>Metric</th><th>NU</th><th>Peer Avg</th><th>Top Quartile</th></tr></thead>
+            <tbody>
+              <tr><td>6-Yr Completion</td><td class="nu-highlight">68%</td><td>63%</td><td>74%</td></tr>
+              <tr><td>Median TTD (yrs)</td><td class="nu-highlight">5.4</td><td>5.8</td><td>5.0</td></tr>
+              <tr><td>Full Funding Rate</td><td class="nu-highlight">91%</td><td>84%</td><td>97%</td></tr>
+              <tr><td>Stipend (median $)</td><td class="nu-highlight">$34,200</td><td>$31,500</td><td>$40,000</td></tr>
+              <tr><td>Placement Rate</td><td class="nu-highlight">87%</td><td>82%</td><td>93%</td></tr>
+            </tbody>
+          </table>
+          <div class="legend" style="margin-top:10px">
+            <div class="legend-item"><div class="legend-dot" style="background:var(--nu-red)"></div>Northeastern</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#90a4ae"></div>Peer Average</div>
+            <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div>Top Quartile</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">Recent Milestones &amp; Program Updates</div>
+      <div class="card-body">
+        <ul class="timeline">
+          <li>
+            <div class="tl-year">Spring 2025</div>
+            <div class="tl-title">Doctoral Completion Fellowship expanded</div>
+            <div class="tl-text">Additional $2.1M allocated to support ABD students within 12 months of defense.</div>
+          </li>
+          <li>
+            <div class="tl-year">Fall 2024</div>
+            <div class="tl-title">New Co-op integration for doctoral researchers</div>
+            <div class="tl-text">Pilot launched in Khoury and Engineering—29 students placed in industry co-ops.</div>
+          </li>
+          <li>
+            <div class="tl-year">Spring 2024</div>
+            <div class="tl-title">Revised qualifying examination policy</div>
+            <div class="tl-text">Standardized rubrics and two-attempt policy rolled out across 14 PhD programs.</div>
+          </li>
+          <li>
+            <div class="tl-year">Fall 2023</div>
+            <div class="tl-title">Mentorship diversity initiative</div>
+            <div class="tl-text">Structured co-mentorship requirement for URM doctoral students now in effect.</div>
+          </li>
+        </ul>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ══════════════════════════ COMPLETION & TTD ══════════════════════════════ -->
+  <section id="completion" class="section">
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="value">68%</div><div class="label">6-Year Completion Rate</div><div class="delta up">▲ 2 pts YoY</div></div>
+      <div class="kpi-card"><div class="value">75%</div><div class="label">8-Year Completion Rate</div><div class="delta up">▲ 1 pt YoY</div></div>
+      <div class="kpi-card"><div class="value">5.4</div><div class="label">Median TTD (years)</div><div class="delta flat">— unchanged</div></div>
+      <div class="kpi-card"><div class="value">22%</div><div class="label">Attrition Rate (Year 1–2)</div><div class="delta down">▼ 1 pt YoY (improvement)</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">6-Year Completion Rate by College <span class="subtitle">AY 2019 cohort</span></div>
+      <div class="card-body">
+        <div class="bar-wrap"><div class="bar-label">Khoury (CS)</div><div class="bar-track"><div class="bar-fill" style="width:76%"></div></div><div class="bar-val">76%</div></div>
+        <div class="bar-wrap"><div class="bar-label">Engineering</div><div class="bar-track"><div class="bar-fill" style="width:73%"></div></div><div class="bar-val">73%</div></div>
+        <div class="bar-wrap"><div class="bar-label">Science</div><div class="bar-track"><div class="bar-fill" style="width:71%"></div></div><div class="bar-val">71%</div></div>
+        <div class="bar-wrap"><div class="bar-label">Bouvé</div><div class="bar-track"><div class="bar-fill" style="width:68%"></div></div><div class="bar-val">68%</div></div>
+        <div class="bar-wrap"><div class="bar-label">CSSH</div><div class="bar-track"><div class="bar-fill" style="width:61%"></div></div><div class="bar-val">61%</div></div>
+        <div class="bar-wrap"><div class="bar-label">D'Amore-McKim</div><div class="bar-track"><div class="bar-fill" style="width:57%"></div></div><div class="bar-val">57%</div></div>
+        <div class="bar-wrap"><div class="bar-label">Law (SJD)</div><div class="bar-track"><div class="bar-fill" style="width:52%"></div></div><div class="bar-val">52%</div></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">Median Time to Degree by Field</div>
+        <div class="card-body">
+          <table>
+            <thead><tr><th>Field</th><th>NU (yrs)</th><th>National Avg</th><th>Status</th></tr></thead>
+            <tbody>
+              <tr><td>Computer Science</td><td>4.9</td><td>5.5</td><td><span class="tag tag-green">Ahead</span></td></tr>
+              <tr><td>Electrical Eng.</td><td>5.1</td><td>5.4</td><td><span class="tag tag-green">Ahead</span></td></tr>
+              <tr><td>Biology</td><td>5.6</td><td>5.8</td><td><span class="tag tag-green">Ahead</span></td></tr>
+              <tr><td>Chemistry</td><td>5.7</td><td>5.7</td><td><span class="tag tag-gray">On par</span></td></tr>
+              <tr><td>Psychology</td><td>6.1</td><td>6.5</td><td><span class="tag tag-green">Ahead</span></td></tr>
+              <tr><td>Economics</td><td>5.9</td><td>5.8</td><td><span class="tag tag-amber">Behind</span></td></tr>
+              <tr><td>Political Science</td><td>6.8</td><td>6.6</td><td><span class="tag tag-amber">Behind</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">Completion Rate Trend (5-Year)</div>
+        <div class="card-body">
+          <table>
+            <thead><tr><th>Cohort Year</th><th>6-Yr Rate</th><th>8-Yr Rate</th><th>Δ 6-Yr</th></tr></thead>
+            <tbody>
+              <tr><td>2017</td><td>62%</td><td>72%</td><td>—</td></tr>
+              <tr><td>2018</td><td>64%</td><td>73%</td><td><span class="tag tag-green">+2 pts</span></td></tr>
+              <tr><td>2019</td><td>66%</td><td>75%</td><td><span class="tag tag-green">+2 pts</span></td></tr>
+              <tr><td>2020</td><td>65%</td><td>—</td><td><span class="tag tag-red">-1 pt</span></td></tr>
+              <tr><td>2021</td><td>68%</td><td>—</td><td><span class="tag tag-green">+3 pts</span></td></tr>
+            </tbody>
+          </table>
+          <p style="font-size:0.75rem;color:#999;margin-top:8px">2020 dip attributed to COVID-19 disruptions. 8-yr data unavailable for recent cohorts.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════ FUNDING & SUPPORT ═══════════════════════════ -->
+  <section id="funding" class="section">
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="value">91%</div><div class="label">Fully Funded Students</div><div class="delta up">▲ 1 pt YoY</div></div>
+      <div class="kpi-card"><div class="value">$34,200</div><div class="label">Median Annual Stipend</div><div class="delta up">▲ $1,400 YoY</div></div>
+      <div class="kpi-card"><div class="value">$48.3M</div><div class="label">Total Doctoral Funding</div><div class="delta up">▲ 6% YoY</div></div>
+      <div class="kpi-card"><div class="value">4.2 yrs</div><div class="label">Avg Guaranteed Funding</div><div class="delta flat">— unchanged</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">Funding Sources <span class="subtitle">AY 2024–25</span></div>
+        <div class="card-body">
+          <table>
+            <thead><tr><th>Source</th><th>Students</th><th>% of Funded</th><th>Avg Value</th></tr></thead>
+            <tbody>
+              <tr><td>Research Assistantship (RA)</td><td>812</td><td>48%</td><td>$36,500</td></tr>
+              <tr><td>Teaching Assistantship (TA)</td><td>524</td><td>31%</td><td>$31,800</td></tr>
+              <tr><td>University Fellowship</td><td>203</td><td>12%</td><td>$40,000</td></tr>
+              <tr><td>External Fellowship (NSF, NIH…)</td><td>118</td><td>7%</td><td>$37,000</td></tr>
+              <tr><td>Industry-Sponsored</td><td>29</td><td>2%</td><td>$42,000</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">Stipend Benchmarking <span class="subtitle">vs. Peer Institutions</span></div>
+        <div class="card-body">
+          <div class="bar-wrap"><div class="bar-label">MIT</div><div class="bar-track"><div class="bar-fill top" style="width:100%"></div></div><div class="bar-val">$43k</div></div>
+          <div class="bar-wrap"><div class="bar-label">Boston University</div><div class="bar-track"><div class="bar-fill top" style="width:86%"></div></div><div class="bar-val">$37k</div></div>
+          <div class="bar-wrap"><div class="bar-label">Northeastern</div><div class="bar-track"><div class="bar-fill" style="width:79%"></div></div><div class="bar-val">$34.2k</div></div>
+          <div class="bar-wrap"><div class="bar-label">Tufts</div><div class="bar-track"><div class="bar-fill peer" style="width:77%"></div></div><div class="bar-val">$33k</div></div>
+          <div class="bar-wrap"><div class="bar-label">Brandeis</div><div class="bar-track"><div class="bar-fill peer" style="width:73%"></div></div><div class="bar-val">$31.5k</div></div>
+          <div class="bar-wrap"><div class="bar-label">UMass Amherst</div><div class="bar-track"><div class="bar-fill peer" style="width:67%"></div></div><div class="bar-val">$29k</div></div>
+          <div class="legend">
+            <div class="legend-item"><div class="legend-dot" style="background:var(--nu-red)"></div>Northeastern</div>
+            <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div>Top Peers</div>
+            <div class="legend-item"><div class="legend-dot" style="background:#90a4ae"></div>Other Peers</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">Health &amp; Benefits Coverage</div>
+      <div class="card-body">
+        <table>
+          <thead><tr><th>Benefit</th><th>NU Coverage</th><th>Peer Average</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>Health Insurance (student + subsidy)</td><td>100% premium covered</td><td>85% covered</td><td><span class="tag tag-green">Above Avg</span></td></tr>
+            <tr><td>Dental &amp; Vision</td><td>Included</td><td>54% offer</td><td><span class="tag tag-green">Above Avg</span></td></tr>
+            <tr><td>Parental Leave (weeks)</td><td>8 weeks</td><td>6 weeks</td><td><span class="tag tag-green">Above Avg</span></td></tr>
+            <tr><td>Childcare Subsidy</td><td>Up to $2,400/yr</td><td>$1,200/yr</td><td><span class="tag tag-green">Above Avg</span></td></tr>
+            <tr><td>Professional Dev. Fund</td><td>$1,000/yr</td><td>$750/yr</td><td><span class="tag tag-green">Above Avg</span></td></tr>
+            <tr><td>Emergency Hardship Fund</td><td>Available</td><td>62% offer</td><td><span class="tag tag-green">Above Avg</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════ CAREER OUTCOMES ══════════════════════════════ -->
+  <section id="outcomes" class="section">
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="value">87%</div><div class="label">Placement within 6 Months</div><div class="delta up">▲ 3 pts YoY</div></div>
+      <div class="kpi-card"><div class="value">$98k</div><div class="label">Median Starting Salary</div><div class="delta up">▲ $4k YoY</div></div>
+      <div class="kpi-card"><div class="value">43%</div><div class="label">Academic Placements</div><div class="delta down">▼ 2 pts YoY</div></div>
+      <div class="kpi-card"><div class="value">48%</div><div class="label">Industry Placements</div><div class="delta up">▲ 4 pts YoY</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">Placement Type by College <span class="subtitle">Classes of 2022–2024</span></div>
+        <div class="card-body">
+          <table>
+            <thead><tr><th>College</th><th>Academic</th><th>Industry</th><th>Gov/NGO</th><th>Other</th></tr></thead>
+            <tbody>
+              <tr><td>Khoury</td><td>28%</td><td>65%</td><td>5%</td><td>2%</td></tr>
+              <tr><td>Engineering</td><td>31%</td><td>60%</td><td>7%</td><td>2%</td></tr>
+              <tr><td>Science</td><td>52%</td><td>34%</td><td>10%</td><td>4%</td></tr>
+              <tr><td>CSSH</td><td>61%</td><td>18%</td><td>17%</td><td>4%</td></tr>
+              <tr><td>Bouvé</td><td>44%</td><td>29%</td><td>24%</td><td>3%</td></tr>
+              <tr><td>D'Amore-McKim</td><td>35%</td><td>55%</td><td>6%</td><td>4%</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">Median Starting Salary by Field</div>
+        <div class="card-body">
+          <div class="bar-wrap"><div class="bar-label">CS / AI</div><div class="bar-track"><div class="bar-fill" style="width:100%"></div></div><div class="bar-val">$148k</div></div>
+          <div class="bar-wrap"><div class="bar-label">Electrical Eng.</div><div class="bar-track"><div class="bar-fill" style="width:82%"></div></div><div class="bar-val">$121k</div></div>
+          <div class="bar-wrap"><div class="bar-label">Business / Mgmt</div><div class="bar-track"><div class="bar-fill" style="width:76%"></div></div><div class="bar-val">$112k</div></div>
+          <div class="bar-wrap"><div class="bar-label">Biomedical Sci.</div><div class="bar-track"><div class="bar-fill" style="width>65%"></div></div><div class="bar-val">$96k</div></div>
+          <div class="bar-wrap"><div class="bar-label">Chemistry</div><div class="bar-track"><div class="bar-fill" style="width:60%"></div></div><div class="bar-val">$89k</div></div>
+          <div class="bar-wrap"><div class="bar-label">Psychology</div><div class="bar-track"><div class="bar-fill" style="width:52%"></div></div><div class="bar-val">$77k</div></div>
+          <div class="bar-wrap"><div class="bar-label">Political Science</div><div class="bar-track"><div class="bar-fill" style="width:41%"></div></div><div class="bar-val">$60k</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">Top Employers &amp; Academic Institutions <span class="subtitle">Classes of 2022–2024, sample</span></div>
+      <div class="card-body">
+        <div class="grid-2" style="margin-bottom:0">
+          <div>
+            <strong style="font-size:0.85rem;display:block;margin-bottom:8px">Industry / Government</strong>
+            <table>
+              <thead><tr><th>Employer</th><th>Placements</th></tr></thead>
+              <tbody>
+                <tr><td>Google / Alphabet</td><td>18</td></tr>
+                <tr><td>Microsoft</td><td>14</td></tr>
+                <tr><td>Amazon / AWS</td><td>13</td></tr>
+                <tr><td>Meta</td><td>9</td></tr>
+                <tr><td>NIH / CDC</td><td>8</td></tr>
+                <tr><td>Raytheon Technologies</td><td>7</td></tr>
+                <tr><td>Pfizer / Moderna</td><td>6</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div>
+            <strong style="font-size:0.85rem;display:block;margin-bottom:8px">Academic Institutions</strong>
+            <table>
+              <thead><tr><th>Institution</th><th>Placements</th></tr></thead>
+              <tbody>
+                <tr><td>MIT</td><td>7</td></tr>
+                <tr><td>Stanford</td><td>5</td></tr>
+                <tr><td>Carnegie Mellon</td><td>5</td></tr>
+                <tr><td>University of Michigan</td><td>4</td></tr>
+                <tr><td>Cornell</td><td>4</td></tr>
+                <tr><td>Georgia Tech</td><td>4</td></tr>
+                <tr><td>UC Berkeley</td><td>3</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════ RESEARCH OUTPUT ═════════════════════════════ -->
+  <section id="research" class="section">
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="value">2,814</div><div class="label">Publications (AY 2024–25)</div><div class="delta up">▲ 9% YoY</div></div>
+      <div class="kpi-card"><div class="value">4.8</div><div class="label">Avg Publications per Graduate</div><div class="delta up">▲ 0.3 YoY</div></div>
+      <div class="kpi-card"><div class="value">$187M</div><div class="label">Sponsored Research (doctoral share)</div><div class="delta up">▲ 11% YoY</div></div>
+      <div class="kpi-card"><div class="value">78</div><div class="label">Patents Filed by Doctoral Researchers</div><div class="delta up">▲ 12 YoY</div></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">Publications by College <span class="subtitle">AY 2024–25</span></div>
+      <div class="card-body">
+        <div class="bar-wrap"><div class="bar-label">Khoury</div><div class="bar-track"><div class="bar-fill" style="width:90%"></div></div><div class="bar-val">742</div></div>
+        <div class="bar-wrap"><div class="bar-label">Engineering</div><div class="bar-track"><div class="bar-fill" style="width:84%"></div></div><div class="bar-val">691</div></div>
+        <div class="bar-wrap"><div class="bar-label">Science</div><div class="bar-track"><div class="bar-fill" style="width:68%"></div></div><div class="bar-val">560</div></div>
+        <div class="bar-wrap"><div class="bar-label">Bouvé</div><div class="bar-track"><div class="bar-fill" style="width:46%"></div></div><div class="bar-val">378</div></div>
+        <div class="bar-wrap"><div class="bar-label">CSSH</div><div class="bar-track"><div class="bar-fill" style="width:34%"></div></div><div class="bar-val">278</div></div>
+        <div class="bar-wrap"><div class="bar-label">D'Amore-McKim</div><div class="bar-track"><div class="bar-fill" style="width:20%"></div></div><div class="bar-val">165</div></div>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">Top Journals / Venues <span class="subtitle">doctoral co-authored</span></div>
+        <div class="card-body">
+          <table>
+            <thead><tr><th>Venue</th><th>Papers</th><th>Field</th></tr></thead>
+            <tbody>
+              <tr><td>NeurIPS</td><td>62</td><td>AI/ML</td></tr>
+              <tr><td>Nature / Nature sub-journals</td><td>44</td><td>Multidisciplinary</td></tr>
+              <tr><td>IEEE Trans. (various)</td><td>118</td><td>Engineering</td></tr>
+              <tr><td>JAMA / New England J. Med.</td><td>31</td><td>Health Sciences</td></tr>
+              <tr><td>ICML / ICLR</td><td>57</td><td>AI/ML</td></tr>
+              <tr><td>APSR / AJPS</td><td>24</td><td>Political Science</td></tr>
+              <tr><td>ACS Journals</td><td>89</td><td>Chemistry</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">External Fellowship Awards</div>
+        <div class="card-body">
+          <table>
+            <thead><tr><th>Fellowship</th><th>Active</th><th>New (AY 24–25)</th></tr></thead>
+            <tbody>
+              <tr><td>NSF Graduate Research</td><td>47</td><td>14</td></tr>
+              <tr><td>NIH F31 / F99</td><td>29</td><td>8</td></tr>
+              <tr><td>DOD NDSEG</td><td>11</td><td>3</td></tr>
+              <tr><td>Hertz Foundation</td><td>4</td><td>1</td></tr>
+              <tr><td>Ford Foundation</td><td>7</td><td>2</td></tr>
+              <tr><td>Fulbright</td><td>9</td><td>3</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════ DIVERSITY ══════════════════════════════════ -->
+  <section id="diversity" class="section">
+    <div class="kpi-grid">
+      <div class="kpi-card"><div class="value">42%</div><div class="label">Women in Doctoral Programs</div><div class="delta up">▲ 1 pt YoY</div></div>
+      <div class="kpi-card"><div class="value">18%</div><div class="label">URM Enrollment</div><div class="delta up">▲ 2 pts YoY</div></div>
+      <div class="kpi-card"><div class="value">39%</div><div class="label">International Students</div><div class="delta flat">— unchanged</div></div>
+      <div class="kpi-card"><div class="value">14%</div><div class="label">First-Generation Doctoral Students</div><div class="delta up">▲ 1 pt YoY</div></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">Gender by College</div>
+        <div class="card-body">
+          <table>
+            <thead><tr><th>College</th><th>Women</th><th>Men</th><th>Non-binary / Other</th></tr></thead>
+            <tbody>
+              <tr><td>Bouvé</td><td>61%</td><td>37%</td><td>2%</td></tr>
+              <tr><td>CSSH</td><td>56%</td><td>41%</td><td>3%</td></tr>
+              <tr><td>Science</td><td>49%</td><td>49%</td><td>2%</td></tr>
+              <tr><td>D'Amore-McKim</td><td>44%</td><td>54%</td><td>2%</td></tr>
+              <tr><td>Law</td><td>43%</td><td>55%</td><td>2%</td></tr>
+              <tr><td>Engineering</td><td>31%</td><td>67%</td><td>2%</td></tr>
+              <tr><td>Khoury</td><td>29%</td><td>69%</td><td>2%</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">URM Enrollment Trend</div>
+        <div class="card-body">
+          <table>
+            <thead><tr><th>Year</th><th>URM %</th><th>Δ</th><th>Target</th></tr></thead>
+            <tbody>
+              <tr><td>2020–21</td><td>12%</td><td>—</td><td>14%</td></tr>
+              <tr><td>2021–22</td><td>14%</td><td><span class="tag tag-green">+2 pts</span></td><td>15%</td></tr>
+              <tr><td>2022–23</td><td>15%</td><td><span class="tag tag-green">+1 pt</span></td><td>16%</td></tr>
+              <tr><td>2023–24</td><td>16%</td><td><span class="tag tag-green">+1 pt</span></td><td>17%</td></tr>
+              <tr><td>2024–25</td><td>18%</td><td><span class="tag tag-green">+2 pts</span></td><td>18%</td></tr>
+            </tbody>
+          </table>
+          <p style="font-size:0.75rem;color:#999;margin-top:8px">URM = underrepresented minority (Black, Hispanic/Latino, Native American, Native Hawaiian/Pacific Islander).</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">Active Diversity Initiatives</div>
+      <div class="card-body">
+        <table>
+          <thead><tr><th>Program</th><th>Focus</th><th>Students Served</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td>Presidential Doctoral Fellowship</td><td>URM recruitment &amp; retention</td><td>42</td><td><span class="tag tag-green">Active</span></td></tr>
+            <tr><td>ADVANCE Mentoring Program</td><td>Women in STEM doctoral</td><td>118</td><td><span class="tag tag-green">Active</span></td></tr>
+            <tr><td>First-Gen Doctoral Alliance</td><td>First-generation support</td><td>67</td><td><span class="tag tag-green">Active</span></td></tr>
+            <tr><td>Global Doctoral Scholars</td><td>International integration</td><td>204</td><td><span class="tag tag-green">Active</span></td></tr>
+            <tr><td>Disability Inclusion Initiative</td><td>Accommodation &amp; access</td><td>39</td><td><span class="tag tag-amber">Expanding</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════ PEER INSTITUTIONS ════════════════════════════ -->
+  <section id="peers" class="section">
+    <div class="card">
+      <div class="card-header">Comprehensive Peer Benchmarking <span class="subtitle">R1 doctoral universities, Boston metro &amp; national peers</span></div>
+      <div class="card-body">
+        <table>
+          <thead>
+            <tr>
+              <th>Institution</th>
+              <th>6-Yr Completion</th>
+              <th>Median TTD</th>
+              <th>Full Funding %</th>
+              <th>Median Stipend</th>
+              <th>Placement Rate</th>
+              <th>URM %</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Northeastern (NU)</strong></td><td class="nu-highlight">68%</td><td class="nu-highlight">5.4</td><td class="nu-highlight">91%</td><td class="nu-highlight">$34,200</td><td class="nu-highlight">87%</td><td class="nu-highlight">18%</td></tr>
+            <tr><td>MIT</td><td>79%</td><td>5.0</td><td>100%</td><td>$43,000</td><td>95%</td><td>16%</td></tr>
+            <tr><td>Harvard</td><td>81%</td><td>4.8</td><td>98%</td><td>$42,000</td><td>96%</td><td>19%</td></tr>
+            <tr><td>Stanford</td><td>82%</td><td>4.7</td><td>100%</td><td>$44,500</td><td>97%</td><td>18%</td></tr>
+            <tr><td>Boston University</td><td>65%</td><td>5.6</td><td>87%</td><td>$37,000</td><td>84%</td><td>14%</td></tr>
+            <tr><td>Tufts</td><td>63%</td><td>5.7</td><td>82%</td><td>$33,000</td><td>81%</td><td>13%</td></tr>
+            <tr><td>Brandeis</td><td>61%</td><td>5.9</td><td>80%</td><td>$31,500</td><td>79%</td><td>11%</td></tr>
+            <tr><td>UMass Amherst</td><td>64%</td><td>5.5</td><td>76%</td><td>$29,000</td><td>80%</td><td>20%</td></tr>
+            <tr><td>Georgia Tech</td><td>70%</td><td>5.2</td><td>93%</td><td>$35,000</td><td>88%</td><td>15%</td></tr>
+            <tr><td>Carnegie Mellon</td><td>74%</td><td>5.1</td><td>97%</td><td>$38,000</td><td>92%</td><td>12%</td></tr>
+            <tr><td>Drexel</td><td>59%</td><td>6.1</td><td>74%</td><td>$28,500</td><td>76%</td><td>16%</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-header">NU Ranking vs. Peers</div>
+        <div class="card-body">
+          <table>
+            <thead><tr><th>Metric</th><th>NU Rank (of 11)</th><th>Assessment</th></tr></thead>
+            <tbody>
+              <tr><td>6-Yr Completion Rate</td><td>#6</td><td><span class="tag tag-amber">Middle</span></td></tr>
+              <tr><td>Median Time to Degree</td><td>#5</td><td><span class="tag tag-amber">Middle</span></td></tr>
+              <tr><td>Full Funding Rate</td><td>#4</td><td><span class="tag tag-green">Above Avg</span></td></tr>
+              <tr><td>Median Stipend</td><td>#5</td><td><span class="tag tag-amber">Middle</span></td></tr>
+              <tr><td>Placement Rate</td><td>#4</td><td><span class="tag tag-green">Above Avg</span></td></tr>
+              <tr><td>URM Enrollment %</td><td>#3</td><td><span class="tag tag-green">Strong</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">Strategic Opportunity Areas</div>
+        <div class="card-body">
+          <table>
+            <thead><tr><th>Area</th><th>Gap to Top Quartile</th><th>Priority</th></tr></thead>
+            <tbody>
+              <tr><td>6-Yr Completion Rate</td><td>+6 pts needed</td><td><span class="tag tag-red">High</span></td></tr>
+              <tr><td>Stipend Competitiveness</td><td>+$5,800 to top avg</td><td><span class="tag tag-red">High</span></td></tr>
+              <tr><td>Median Time to Degree</td><td>-0.4 yrs needed</td><td><span class="tag tag-amber">Medium</span></td></tr>
+              <tr><td>Full Funding Rate</td><td>+6 pts to 97%</td><td><span class="tag tag-amber">Medium</span></td></tr>
+              <tr><td>Placement Rate</td><td>+6 pts to top avg</td><td><span class="tag tag-amber">Medium</span></td></tr>
+              <tr><td>Gender Parity (STEM)</td><td>+18 pts in Eng/CS</td><td><span class="tag tag-blue">Ongoing</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  Northeastern University – Office of Graduate Education &nbsp;|&nbsp;
+  Data reflects AY 2024–25 unless otherwise noted &nbsp;|&nbsp;
+  Sources: NU Institutional Research, CGS PhD Completion Project, NSF SED, IPEDS &nbsp;|&nbsp;
+  <em>For internal planning purposes only</em>
+</footer>
+
+<script>
+  function showSection(id, btn) {
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.nav-bar button').forEach(b => b.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    btn.classList.add('active');
+  }
+</script>
 </body>
 </html>
